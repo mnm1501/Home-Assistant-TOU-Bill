@@ -1,0 +1,8 @@
+{
+  "domain": "tou_bill",
+  "name": "TOU Electricity Bill",
+  "version": "0.1.0",
+  "documentation": "https://www.globirdenergy.com.au/energy-saver/zerohero/",
+  "iot_class": "local_polling",
+  "requirements": []
+}

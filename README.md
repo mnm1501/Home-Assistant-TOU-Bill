@@ -1,0 +1,75 @@
+# TOU Electricity Bill for Home Assistant
+
+This custom integration adds six AUD sensors: estimated grid bill, estimated
+bill without solar or battery, and combined solar and battery savings for
+today and the current calendar month. Savings equal the household-load bill
+minus the grid bill. Both use the same tariff and daily supply charge. The
+household-load estimate also receives the ZeroHero credit if it qualifies.
+Each sensor exposes the period, energy totals, bill components and hours
+with missing meter data as attributes.
+
+## Install from Home Assistant Marketplace
+
+Open **Settings > Marketplace > Add from link** and paste this public GitHub
+repository URL. Connect GitHub if prompted and select **Integration** if asked
+for the repository type. Open **TOU Electricity Bill**, select **Install**,
+and follow the YAML configuration steps below.
+
+On earlier Home Assistant versions with HACS, use **HACS > Custom repositories**
+to add the same URL as an **Integration**.
+
+## Configure or install manually
+
+1. For manual installation, copy the entire `custom_components/tou_bill` directory into the Home
+   Assistant configuration directory, alongside `configuration.yaml`.
+2. Add the entry below to `configuration.yaml`. If it already contains a
+   `sensor:` list, append the platform entry to that list.
+3. Replace the sample entity IDs, check the Home Assistant configuration,
+   and restart Home Assistant. Search for **TOU** in the entity list.
+
+```yaml
+sensor:
+  - platform: tou_bill
+    grid_import: sensor.grid_import_energy
+    grid_export: sensor.grid_export_energy
+    home: sensor.household_consumption_energy
+```
+
+Use separate cumulative import and export meters in Wh or kWh where possible.
+Each source independently accepts a cumulative energy meter or an
+instantaneous power sensor in W or kW. Use a household consumption sensor
+that measures appliance load and excludes battery charging and grid export.
+For a signed power sensor that reads positive for import and negative for
+export, set both grid fields to that entity and add `grid_export_sign: -1`.
+If its sign convention is reversed, use `grid_import_sign: -1` instead.
+Use separate counters for cumulative energy. A net energy counter cannot
+recover import and export independently.
+
+## Tariff used
+
+| Component | Local time every day | Rate |
+| --- | --- | --- |
+| Peak import | 16:00–23:00 | 52.8¢/kWh |
+| Off-peak import | 11:00–14:00 | 0¢/kWh |
+| Shoulder import | 14:00–16:00 and 23:00–11:00 | 41.8¢/kWh |
+| Base feed-in | 16:00–23:00 | 2¢/kWh |
+| Base feed-in | 23:00–16:00 | 0¢/kWh |
+| Super Export | 18:00–21:00 | Additional 8¢/kWh on the first 15 kWh per day |
+| ZeroHero | 18:00–21:00 | $1 credit after 21:00 if window imports total under 0.09 kWh and coverage is complete |
+| Daily supply | All days | $1.705/day |
+
+Rates come from the supplied plan screenshots. The ZeroHero threshold uses
+a three-hour average of under 0.03 kWh per hour, based on
+[GloBird's ZeroHero plan description](https://www.globirdenergy.com.au/energy-saver/zerohero/).
+
+## Estimate coverage
+
+Estimates start after installation and use Home Assistant's configured time
+zone. The monthly sensor follows calendar months and does not backfill.
+The integration saves its current daily and monthly totals across restarts.
+It samples every 15 seconds. Cumulative energy deltas that span a tariff
+boundary are allocated by elapsed time. Power readings are held between
+samples. Invalid readings, falling energy counters, power intervals longer
+than two minutes and any intervals longer than fifteen minutes contribute to
+the missing-hours attribute. Compare a full period with the retailer's meter
+data before relying on the estimate.
