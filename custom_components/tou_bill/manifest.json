@@ -1,10 +1,14 @@
 {
   "domain": "tou_bill",
   "name": "TOU Electricity Bill",
-  "version": "0.1.0",
-  "codeowners": ["@mnm1501"],
+  "codeowners": [
+    "@mnm1501"
+  ],
+  "config_flow": true,
   "documentation": "https://github.com/mnm1501/Home-Assistant-TOU-Bill#readme",
-  "issue_tracker": "https://github.com/mnm1501/Home-Assistant-TOU-Bill/issues",
+  "integration_type": "service",
   "iot_class": "local_polling",
-  "requirements": []
+  "issue_tracker": "https://github.com/mnm1501/Home-Assistant-TOU-Bill/issues",
+  "requirements": [],
+  "version": "0.2.0"
 }

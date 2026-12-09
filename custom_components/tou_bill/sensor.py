@@ -1,7 +1,8 @@
-"""YAML-configured billing sensors backed by a persistent meter ledger."""
+"""Billing sensors backed by a persistent meter ledger."""
 from datetime import datetime, timedelta
 
 import voluptuous as vol
+from homeassistant import config_entries
 
 from homeassistant.components.sensor import (
     PLATFORM_SCHEMA as SENSOR_PLATFORM_SCHEMA,
@@ -14,7 +15,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .tariff import ROLES, add_interval, interval_kwh, metrics, reading, totals
+from .const import DEFAULTS, DOMAIN, ROLES
+from .tariff import Tariff, add_interval, interval_kwh, metrics, reading, totals
 
 DOMAIN = "tou_bill"
 PLATFORM_SCHEMA = SENSOR_PLATFORM_SCHEMA.extend({
@@ -25,15 +27,35 @@ PLATFORM_SCHEMA = SENSOR_PLATFORM_SCHEMA.extend({
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
-    """Start one ledger for the configured grid and household meters."""
-    if DOMAIN in hass.data:
+    """Import existing YAML once; user options take precedence after import."""
+    if hass.config_entries.async_entries(DOMAIN):
         return
+    settings = {
+        **DEFAULTS,
+        **{role: config[role] for role in ROLES},
+        "reverse_import": config["grid_import_sign"] == -1,
+        "reverse_export": config["grid_export_sign"] == -1,
+    }
+    hass.async_create_task(hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_IMPORT}, data=settings
+    ))
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    """Start one ledger for the configured grid and household meters."""
+    config = {**entry.data, **entry.options}
     store = Store(hass, 1, DOMAIN)
     data = await store.async_load() or {}
     zone = dt_util.get_time_zone(hass.config.time_zone)
     sources = [config[role] for role in ROLES]
-    signs = [config.get(f"{role}_sign", 1) for role in ROLES]
+    signs = [-1 if config.get("reverse_import") else 1,
+             -1 if config.get("reverse_export") else 1, 1]
     signature = [sources, signs]
+    tariff = Tariff(config)
+    previous_tariff = data.get("tariff", Tariff(DEFAULTS).settings)
+    if data and (previous_tariff != tariff.settings or data.get("sources") != signature):
+        data["window"] = [0., 0., 0., 0.]
+    data["tariff"] = tariff.settings
 
     sensors = [
         BillSensor(data, period, key, label)
@@ -46,6 +68,7 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     ]
 
     async def sample(now):
+        nonlocal previous_tariff
         now = dt_util.as_utc(now)
         samples = []
         for entity_id, sign in zip(sources, signs):
@@ -62,14 +85,16 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
             if seconds <= 0:
                 return
             energy = [None] * len(ROLES)
-            if seconds <= 900 and data.get("sources") == signature:
+            if (seconds <= 900 and data.get("sources") == signature
+                    and previous_tariff == tariff.settings):
                 energy = [
                     interval_kwh(previous, current, seconds)
                     for previous, current in zip(data["last_samples"], samples)
                 ]
-            add_interval(data, start, now, energy, zone)
+            add_interval(data, start, now, energy, zone, tariff)
 
         data.update(last_time=now.isoformat(), last_samples=samples, sources=signature)
+        previous_tariff = tariff.settings
         store.async_delay_save(lambda: data, 5)
         for sensor in sensors:
             if sensor.hass is not None and sensor.entity_id is not None:
@@ -77,7 +102,8 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
 
     await sample(dt_util.utcnow())
     async_add_entities(sensors)
-    hass.data[DOMAIN] = async_track_time_interval(hass, sample, timedelta(seconds=15))
+    cancel = async_track_time_interval(hass, sample, timedelta(seconds=15))
+    hass.data[DOMAIN] = (cancel, store, data)
 
 
 class BillSensor(SensorEntity):

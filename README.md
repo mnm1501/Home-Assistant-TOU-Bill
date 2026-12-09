@@ -12,40 +12,46 @@ with missing meter data as attributes.
 
 Open **Settings > Marketplace > Add from link** and paste this public GitHub
 repository URL. Connect GitHub if prompted and select **Integration** if asked
-for the repository type. Open **TOU Electricity Bill**, select **Install**,
-and follow the YAML configuration steps below.
+for the repository type. Open **TOU Electricity Bill** and select **Install**.
 
 On earlier Home Assistant versions with HACS, use **HACS > Custom repositories**
 to add the same URL as an **Integration**.
 
-## Configure or install manually
+## Configure meters and tariff
 
-1. For manual installation, copy the entire `custom_components/tou_bill` directory into the Home
-   Assistant configuration directory, alongside `configuration.yaml`.
-2. Add the entry below to `configuration.yaml`. If it already contains a
-   `sensor:` list, append the platform entry to that list.
-3. Replace the sample entity IDs, check the Home Assistant configuration,
-   and restart Home Assistant. Search for **TOU** in the entity list.
+For a new install, open **Settings > Devices & services > Add integration**
+and select **TOU Electricity Bill**. For an existing YAML setup, update and
+restart Home Assistant. The integration imports your YAML meter settings
+if there is no existing TOU entry, and reuses the same totals and entity
+identifiers. You can then remove the old TOU platform block from YAML.
 
-```yaml
-sensor:
-  - platform: tou_bill
-    grid_import: sensor.grid_import_energy
-    grid_export: sensor.grid_export_energy
-    home: sensor.household_consumption_energy
-```
+Open the integration under **Settings > Devices & services**, then select
+**Configure** to edit the sensors, sign direction, daily charge, rates,
+windows, and credit limits. Enter monetary values in AUD, so 52.8 cents is
+`0.528`. Shoulder applies outside the peak and off-peak windows. Set optional
+credit rates to zero to disable the credit. Credit windows can end at
+midnight and must begin and end within a single billing day.
+
+Edits apply going forward. Already accrued costs remain in the ledger.
+Changes to meters or tariff settings require a complete qualifying window
+under the new settings before another ZeroHero credit can be earned.
+The daily supply charge is recorded once per day.
+
+For manual installation, copy `custom_components/tou_bill` into Home
+Assistant's configuration directory and restart before adding the integration.
 
 Use separate cumulative import and export meters in Wh or kWh where possible.
 Each source independently accepts a cumulative energy meter or an
 instantaneous power sensor in W or kW. Use a household consumption sensor
 that measures appliance load and excludes battery charging and grid export.
 For a signed power sensor that reads positive for import and negative for
-export, set both grid fields to that entity and add `grid_export_sign: -1`.
-If its sign convention is reversed, use `grid_import_sign: -1` instead.
+export, select that entity for both grid fields and enable **Reverse grid export
+sign**. If its sign convention is reversed, enable **Reverse grid import
+sign** instead.
 Use separate counters for cumulative energy. A net energy counter cannot
 recover import and export independently.
 
-## Tariff used
+## Default tariff
 
 | Component | Local time every day | Rate |
 | --- | --- | --- |

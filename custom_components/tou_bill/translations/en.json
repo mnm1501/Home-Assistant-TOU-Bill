@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up TOU Electricity Bill",
+        "description": "Enter rates in dollars (for example, 0.528 for 52.8 cents). Windows use local time every day. Shoulder covers the time outside peak and off-peak. Set an optional credit rate to zero to disable it.",
+        "data": {
+          "grid_import": "Grid import sensor",
+          "grid_export": "Grid export sensor",
+          "home": "Household consumption sensor",
+          "reverse_import": "Reverse grid import sign",
+          "reverse_export": "Reverse grid export sign",
+          "peak_rate": "Peak import (AUD/kWh)",
+          "offpeak_rate": "Off-peak import (AUD/kWh)",
+          "shoulder_rate": "Shoulder import (AUD/kWh)",
+          "feed_in_rate": "Feed-in inside the window (AUD/kWh)",
+          "other_feed_in_rate": "Feed-in outside the window (AUD/kWh)",
+          "super_export_rate": "Super Export top-up (AUD/kWh)",
+          "super_export_cap": "Super Export cap (kWh/day)",
+          "zerohero_credit": "ZeroHero credit (AUD/day)",
+          "zerohero_limit": "ZeroHero import threshold (kWh/hour)",
+          "daily_supply": "Daily supply and metering charges (AUD/day)",
+          "peak_start": "Peak start",
+          "peak_end": "Peak end",
+          "offpeak_start": "Off-peak start",
+          "offpeak_end": "Off-peak end",
+          "feed_in_start": "Feed-in start",
+          "feed_in_end": "Feed-in end",
+          "super_export_start": "Super Export start",
+          "super_export_end": "Super Export end",
+          "zerohero_start": "ZeroHero start",
+          "zerohero_end": "ZeroHero end"
+        },
+        "data_description": {
+          "grid_import": "Select a power sensor in W/kW or a cumulative energy sensor in Wh/kWh.",
+          "grid_export": "For a shared signed power sensor, reverse the direction that reads negative.",
+          "home": "Use total household consumption without battery charging or grid export."
+        }
+      }
+    },
+    "error": {
+      "empty_window": "A window must have different start and end times.",
+      "overlapping_import_windows": "Peak and off-peak windows cannot overlap.",
+      "credit_window_crosses_midnight": "A credit window must end on the same day or at midnight.",
+      "same_grid_direction": "A shared signed grid power sensor needs one direction reversed."
+    },
+    "abort": {
+      "already_configured": "This integration is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit meters and tariff",
+        "description": "Enter rates in dollars (for example, 0.528 for 52.8 cents). Windows use local time every day. Shoulder covers the time outside peak and off-peak. Set an optional credit rate to zero to disable it.",
+        "data": {
+          "grid_import": "Grid import sensor",
+          "grid_export": "Grid export sensor",
+          "home": "Household consumption sensor",
+          "reverse_import": "Reverse grid import sign",
+          "reverse_export": "Reverse grid export sign",
+          "peak_rate": "Peak import (AUD/kWh)",
+          "offpeak_rate": "Off-peak import (AUD/kWh)",
+          "shoulder_rate": "Shoulder import (AUD/kWh)",
+          "feed_in_rate": "Feed-in inside the window (AUD/kWh)",
+          "other_feed_in_rate": "Feed-in outside the window (AUD/kWh)",
+          "super_export_rate": "Super Export top-up (AUD/kWh)",
+          "super_export_cap": "Super Export cap (kWh/day)",
+          "zerohero_credit": "ZeroHero credit (AUD/day)",
+          "zerohero_limit": "ZeroHero import threshold (kWh/hour)",
+          "daily_supply": "Daily supply and metering charges (AUD/day)",
+          "peak_start": "Peak start",
+          "peak_end": "Peak end",
+          "offpeak_start": "Off-peak start",
+          "offpeak_end": "Off-peak end",
+          "feed_in_start": "Feed-in start",
+          "feed_in_end": "Feed-in end",
+          "super_export_start": "Super Export start",
+          "super_export_end": "Super Export end",
+          "zerohero_start": "ZeroHero start",
+          "zerohero_end": "ZeroHero end"
+        },
+        "data_description": {
+          "grid_import": "Select a power sensor in W/kW or a cumulative energy sensor in Wh/kWh.",
+          "grid_export": "For a shared signed power sensor, reverse the direction that reads negative.",
+          "home": "Use total household consumption without battery charging or grid export."
+        }
+      }
+    },
+    "error": {
+      "empty_window": "A window must have different start and end times.",
+      "overlapping_import_windows": "Peak and off-peak windows cannot overlap.",
+      "credit_window_crosses_midnight": "A credit window must end on the same day or at midnight.",
+      "same_grid_direction": "A shared signed grid power sensor needs one direction reversed."
+    }
+  }
+}
