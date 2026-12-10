@@ -1,0 +1,10 @@
+import_month:
+  name: Import month-to-date history
+  description: Rebuilds this month's TOU estimates from Recorder using the selected meters and current tariff. Replaces existing estimates for the current month and today.
+  fields:
+    allow_incomplete:
+      name: Allow incomplete history
+      description: Replace estimates even if part of the month is missing or a meter has gaps. Missing usage is excluded and uncovered hours are reported.
+      default: false
+      selector:
+        boolean:

@@ -3,6 +3,9 @@ from datetime import datetime, timedelta
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.components import recorder
+from homeassistant.core import SupportsResponse, callback
+from homeassistant.exceptions import HomeAssistantError
 
 from homeassistant.components.sensor import (
     PLATFORM_SCHEMA as SENSOR_PLATFORM_SCHEMA,
@@ -16,9 +19,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DEFAULTS, DOMAIN, ROLES
+from .history import load_month
 from .tariff import Tariff, add_interval, interval_kwh, metrics, reading, totals
 
-DOMAIN = "tou_bill"
 PLATFORM_SCHEMA = SENSOR_PLATFORM_SCHEMA.extend({
     **{vol.Required(role): cv.entity_id for role in ROLES},
     vol.Optional("grid_import_sign", default=1): vol.In((-1, 1)),
@@ -67,6 +70,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
         )
     ]
 
+    pending_intervals = None
+
+    @callback
+    def publish():
+        for sensor in sensors:
+            if sensor.hass is not None and sensor.entity_id is not None:
+                sensor.async_write_ha_state()
+
     async def sample(now):
         nonlocal previous_tariff
         now = dt_util.as_utc(now)
@@ -92,18 +103,78 @@ async def async_setup_entry(hass, entry, async_add_entities):
                     for previous, current in zip(data["last_samples"], samples)
                 ]
             add_interval(data, start, now, energy, zone, tariff)
+            if pending_intervals is not None:
+                pending_intervals.append((start, now, energy))
 
         data.update(last_time=now.isoformat(), last_samples=samples, sources=signature)
         previous_tariff = tariff.settings
         store.async_delay_save(lambda: data, 5)
-        for sensor in sensors:
-            if sensor.hass is not None and sensor.entity_id is not None:
-                sensor.async_write_ha_state()
+        publish()
+
+    async def import_month(call):
+        nonlocal pending_intervals
+        if pending_intervals is not None:
+            raise HomeAssistantError("A TOU month import is already running.")
+        if "recorder" not in hass.config.components:
+            raise HomeAssistantError("The Recorder integration must be running to import TOU history.")
+        cutoff = datetime.fromisoformat(data["last_time"])
+        local_cutoff = cutoff.astimezone(zone)
+        month_start = local_cutoff.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        month_start = dt_util.as_utc(month_start)
+        elapsed = (cutoff - month_start).total_seconds()
+        if elapsed <= 0:
+            raise HomeAssistantError("This month has no elapsed meter history yet.")
+
+        pending_intervals = []
+        try:
+            rebuilt, coverage = await recorder.get_instance(hass).async_add_executor_job(
+                load_month, hass, month_start, cutoff, sources, signs,
+                data["last_samples"], zone, tariff,
+            )
+            if hass.data.get(DOMAIN) is not runtime:
+                raise HomeAssistantError("TOU settings changed during the import. Try again.")
+            if dt_util.now().astimezone(zone).strftime("%Y-%m") != rebuilt["month"]:
+                raise HomeAssistantError("The calendar month changed during the import. Try again.")
+            missing_hours = rebuilt["monthly"]["missing_hours"]
+            coverage_pct = {
+                role: round(seconds / elapsed * 100, 2)
+                for role, seconds in zip(ROLES, coverage)
+            }
+            if not all(coverage):
+                raise HomeAssistantError(
+                    f"No usable Recorder history for at least one selected meter: {coverage_pct}."
+                )
+            if missing_hours > .001 and not call.data["allow_incomplete"]:
+                raise HomeAssistantError(
+                    f"Recorder has {missing_hours:.2f} hours with incomplete meter data. "
+                    f"Coverage (%): {coverage_pct}. Enable Allow incomplete history to proceed."
+                )
+
+            # Keep metering that happened while the database query was running.
+            for start, stop, energy in pending_intervals:
+                add_interval(rebuilt, start, stop, energy, zone, tariff)
+            data.update(rebuilt)
+            await store.async_save(data)
+            publish()
+            return {
+                "month": rebuilt["month"],
+                "recorder_through": cutoff.astimezone(zone).isoformat(),
+                "recorder_coverage_percent": coverage_pct,
+                "recorder_missing_hours": round(missing_hours, 4),
+            }
+        finally:
+            pending_intervals = None
 
     await sample(dt_util.utcnow())
     async_add_entities(sensors)
     cancel = async_track_time_interval(hass, sample, timedelta(seconds=15))
-    hass.data[DOMAIN] = (cancel, store, data)
+    runtime = (cancel, store, data)
+    hass.data[DOMAIN] = runtime
+    hass.services.async_register(
+        DOMAIN, "import_month", import_month,
+        schema=vol.Schema({vol.Optional("allow_incomplete", default=False): cv.boolean}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
 
 
 class BillSensor(SensorEntity):

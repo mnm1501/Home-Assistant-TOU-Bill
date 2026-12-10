@@ -68,10 +68,33 @@ Rates come from the supplied plan screenshots. The ZeroHero threshold uses
 a three-hour average of under 0.03 kWh per hour, based on
 [GloBird's ZeroHero plan description](https://www.globirdenergy.com.au/energy-saver/zerohero/).
 
+## Import from the first of the month
+
+After configuring your meters and tariff, open **Developer Tools > Actions**,
+select **TOU Electricity Bill: Import month-to-date history** and perform the
+action. Imports use Recorder's raw state history for the three selected
+entities, from local midnight on the first of this month. The action rebuilds
+today's and this month's totals under your current tariff. Running it again
+replaces those estimates, so it does not count any usage twice.
+
+By default, the import leaves existing estimates in place if Recorder is
+missing part of a meter's history. To rebuild anyway with the available data,
+enable **Allow incomplete history**. Missing intervals contribute no usage
+or export, and days with insufficient evening coverage do not earn the
+ZeroHero credit. The supply charge is included for each elapsed day.
+The action reports coverage for each meter. Recorder retains raw history
+for 10 days by default. If older raw states were purged, they cannot be
+reconstructed by this action from the long-term statistics database.
+
+Historical power is held until the next recorded state change. Cumulative
+energy deltas are allocated over the interval where they were measured.
+Counter resets and energy readings more than 15 minutes apart are treated
+as gaps.
+
 ## Estimate coverage
 
 Estimates start after installation and use Home Assistant's configured time
-zone. The monthly sensor follows calendar months and does not backfill.
+zone. The monthly sensor follows calendar months.
 The integration saves its current daily and monthly totals across restarts.
 It samples every 15 seconds. Cumulative energy deltas that span a tariff
 boundary are allocated by elapsed time. Power readings are held between

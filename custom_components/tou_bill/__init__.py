@@ -22,5 +22,6 @@ async def async_unload_entry(hass, entry):
     if ledger := hass.data.pop(DOMAIN, None):
         cancel, store, data = ledger
         cancel()
+        hass.services.async_remove(DOMAIN, "import_month")
         await store.async_save(data)
     return True
