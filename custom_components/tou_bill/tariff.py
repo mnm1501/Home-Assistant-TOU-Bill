@@ -82,6 +82,9 @@ def add_interval(data, start, end, energy, zone, tariff=None):
         month = day[:7]
         changes = totals()
         if data.get("day") != day:
+            previous_day = (local.date() - timedelta(days=1)).isoformat()
+            if data.get("day") == previous_day:
+                data.update(yesterday_day=previous_day, yesterday=data["daily"])
             data.update(day=day, daily=totals(), window=[0., 0., 0., 0.],
                         super_kwh=0., settled=False, supply_posted=False)
         if data.get("month") != month:

@@ -1,12 +1,20 @@
 # TOU Electricity Bill for Home Assistant
 
-This custom integration adds six AUD sensors: estimated grid bill, estimated
-bill without solar or battery, and combined solar and battery savings for
-today and the current calendar month. Savings equal the household-load bill
-minus the grid bill. Both use the same tariff and daily supply charge. The
-household-load estimate also receives the ZeroHero credit if it qualifies.
-Each sensor exposes the period, energy totals, bill components and hours
-with missing meter data as attributes.
+This integration reports the estimated grid bill, the estimated bill without
+solar or battery, and combined savings in AUD for today, yesterday, and
+the current calendar month. It also provides grid import, grid export, and
+household consumption in kWh for each period.
+
+Savings equal the household-load bill minus the grid bill. Both estimates
+use the same tariff and daily supply charge. The household-load estimate
+receives the ZeroHero credit if it qualifies. Sensors expose the period,
+energy totals, bill components, and hours with missing meter data as
+attributes.
+
+Yesterday's figures appear after the next local midnight or when the
+month-to-date import can replay yesterday. On the first day of a new month,
+the month-to-date import starts today and any previously saved yesterday
+figures are kept.
 
 ## Install from Home Assistant Marketplace
 
